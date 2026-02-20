@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endurance Control - Meylia Almira</title>
+    <style>
+        body {
+            margin: 0; padding: 0;
+            background: #020205; color: white;
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: hidden;
+        }
+
+        #milkyway { position: fixed; top: 0; left: 0; z-index: -3; }
+
+        .black-hole {
+            position: fixed; top: 50%; left: 50%;
+            width: 80px; height: 80px;
+            background: #000; border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 30px #ff9d00, 0 0 50px #fff;
+            z-index: -2; transition: 0.5s;
+        }
+
+        /* --- STYLES LOGIN & REGIS (NASA THEME) --- */
+        #auth-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(15px);
+        }
+        .auth-card {
+            width: 90%; max-width: 380px; padding: 30px;
+            background: rgba(255,255,255,0.05); border: 1px solid #00d4ff;
+            border-radius: 15px; text-align: center; box-shadow: 0 0 20px rgba(0,212,255,0.3);
+        }
+        .auth-card h2 { color: #00d4ff; letter-spacing: 3px; margin-bottom: 20px; }
+        .auth-input {
+            width: 100%; padding: 12px; margin: 8px 0; box-sizing: border-box;
+            background: rgba(0,0,0,0.6); border: 1px solid #333;
+            color: #00d4ff; border-radius: 5px; outline: none;
+        }
+        .auth-input:focus { border-color: #00d4ff; }
+        .auth-btn {
+            width: 100%; padding: 12px; margin-top: 15px; cursor: pointer;
+            background: #00d4ff; color: black; border: none;
+            font-weight: bold; border-radius: 5px; transition: 0.3s;
+        }
+        .auth-btn:hover { background: white; box-shadow: 0 0 15px white; }
+        .auth-toggle { font-size: 0.75rem; color: #ff9d00; cursor: pointer; margin-top: 15px; text-decoration: underline; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            display: flex; overflow-x: auto; background: rgba(0, 0, 0, 0.9);
+            border-bottom: 1px solid #00d4ff; position: sticky; top: 0;
+            z-index: 10; padding: 10px; gap: 10px; scrollbar-width: none;
+        }
+        .navbar::-webkit-scrollbar { display: none; }
+        .nav-btn {
+            background: rgba(0, 212, 255, 0.1); color: #00d4ff;
+            border: 1px solid #00d4ff; padding: 8px 15px;
+            border-radius: 20px; white-space: nowrap; cursor: pointer; font-size: 0.7rem;
+        }
+        .nav-btn.active { background: #00d4ff; color: black; }
+
+        /* --- PAGE SYSTEM --- */
+        .page { display: none; padding: 20px; text-align: center; min-height: 80vh; }
+        .page.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .container { max-width: 600px; margin: auto; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 15px;
+            padding: 15px; margin: 15px 0; text-align: left;
+        }
+
+        h1 { text-align: center; letter-spacing: 5px; margin-bottom: 5px; }
+        .watermark { text-align: center; font-size: 0.6rem; color: #00d4ff; letter-spacing: 2px; margin-bottom: 20px; opacity: 0.8; }
+        h3 { color: #00d4ff; text-align: center; margin-top: 5px; font-size: 1rem; }
+
+        input {
+            width: 90%; padding: 10px; margin: 10px 0;
+            background: rgba(0,0,0,0.5); border: 1px solid #00d4ff;
+            color: #00d4ff; text-align: center; border-radius: 5px;
+        }
+        button {
+            background: #00d4ff; border: none; padding: 10px;
+            border-radius: 5px; font-weight: bold; width: 100%;
+            margin: 5px 0; cursor: pointer; color: #000; font-size: 0.75rem;
+        }
+
+        .grid-game { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+        .block { aspect-ratio: 1; background: rgba(0, 212, 255, 0.1); border: 1px solid #00d4ff; border-radius: 5px; cursor: pointer; transition: 0.3s; }
+        .block.active { background: #00d4ff !important; box-shadow: 0 0 20px #00d4ff; }
+
+        .status-bar { width: 100%; height: 8px; background: #333; border-radius: 5px; overflow: hidden; margin: 5px 0 15px 0; }
+        .fill-bar { height: 100%; background: #00ff00; transition: width 0.3s; }
+
+        .visualizer-container { display: flex; justify-content: space-around; align-items: flex-end; height: 40px; margin-bottom: 15px; }
+        .v-bar { width: 12%; background: #ff0055; border-radius: 3px; height: 10%; }
+        @keyframes bounce { 0%, 100% { height: 10%; } 50% { height: 100%; } }
+
+        @keyframes shakescreen { 0% { transform: translate(1px, 1px); } 20% { transform: translate(-3px, 0px); } 100% { transform: translate(1px, -1px); } }
+        @keyframes wormholeSpin { 0% { transform: rotate(0deg) scale(1); filter: blur(0); } 50% { transform: rotate(180deg) scale(0.2); filter: blur(20px); } 100% { transform: rotate(360deg) scale(1); filter: blur(0); } }
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="auth-overlay">
+        <div id="login-box" class="auth-card">
+            <h2>NASA ACCESS</h2>
+            <input type="text" id="userIn" class="auth-input" placeholder="USERNAME">
+            <input type="password" id="passIn" class="auth-input" placeholder="PASSWORD">
+            <button class="auth-btn" onclick="prosesLogin()">INITIALIZE ACCESS</button>
+            <div class="auth-toggle" onclick="tukarKeReg()">New Recruit? Register Here</div>
+        </div>
+
+        <div id="reg-box" class="auth-card" style="display:none;">
+            <h2>MISSION ENROLL</h2>
+            <input type="text" id="regName" class="auth-input" placeholder="FULL NAME">
+            <input type="email" id="regEmail" class="auth-input" placeholder="EMAIL ADDRESS">
+            <input type="number" id="regPhone" class="auth-input" placeholder="PHONE NUMBER">
+            <button class="auth-btn" onclick="prosesReg()">SUBMIT & AUTHENTICATE</button>
+            <div class="auth-toggle" onclick="tukarKeLogin()">Already Registered? Login</div>
+        </div>
+    </div>
+
+    <div id="dashboard-content" style="display:none;">
+        <audio id="myAudio" loop><source src="assets/audio/song2.mp3" type="audio/mpeg"></audio>
+        <canvas id="milkyway"></canvas>
+        <div class="black-hole"></div>
+
+        <nav class="navbar">
+            <button class="nav-btn active" onclick="showPage('home')">BERANDA</button>
+            <button class="nav-btn" onclick="showPage('tools')">ALAT KAPAL</button>
+            <button class="nav-btn" onclick="showPage('crew')">KRU & GAME</button>
+            <button class="nav-btn" onclick="showPage('quiz')">MISI KUIS</button>
+            <button class="nav-btn" onclick="showPage('comms')">KOMUNIKASI</button>
+        </nav>
+
+        <div class="container">
+            <div id="home" class="page active">
+                <h1>INTERSTELLAR</h1>
+                <div class="watermark">CREATED BY MEYLIA ALMIRA</div>
+                <div class="glass-panel">
+                    <h3>🌌 GALAXY EXPLORER</h3>
+                    <button onclick="toggleInfo('sp')">Spiral Galaxy</button>
+                    <p id="sp" style="display:none; font-size:0.75rem;">Galaksi Spiral memiliki piringan berputar dengan lengan-lengan bintang, gas, dan debu. Bima Sakti kita adalah contoh galaksi spiral di mana bintang-bintang baru terus terbentuk di lengannya.</p>
+                    <button onclick="toggleInfo('el')">Elliptical Galaxy</button>
+                    <p id="el" style="display:none; font-size:0.75rem;">Galaksi ini berbentuk bulat atau oval memanjang. Mereka cenderung berisi bintang-bintang tua dan memiliki sangat sedikit gas atau debu untuk membentuk bintang baru.</p>
+                    <button onclick="toggleInfo('ir')">Irregular Galaxy</button>
+                    <p id="ir" style="display:none; font-size:0.75rem;">Galaksi yang tidak memiliki struktur yang jelas seperti spiral atau elips. Bentuknya yang kacau biasanya disebabkan oleh interaksi gravitasi dengan galaksi tetangga.</p>
+                    <button onclick="toggleInfo('le')">Lenticular Galaxy</button>
+                    <p id="le" style="display:none; font-size:0.75rem;">Memiliki piringan pusat yang menonjol tetapi tidak memiliki lengan spiral yang jelas. Galaksi ini adalah transisi antara tipe spiral dan elips.</p>
+                </div>
+                <div class="glass-panel">
+                    <button onclick="faktaRandom()" style="background:#ff9d00;">✨ DATA QUANTUM</button>
+                    <p id="txtFakta" style="text-align:center; font-size: 0.8rem; color:#ff9d00;"></p>
+                </div>
+            </div>
+
+            <div id="tools" class="page">
+                <h3>ALAT NAVIGASI</h3>
+                <div class="watermark">CREATED BY MEYLIA ALMIRA</div>
+                <div class="glass-panel">
+                    <h3>⏱️ KALKULATOR MILLER</h3>
+                    <input type="number" id="mInput" placeholder="Jam di Miller..." oninput="hitungRelativitas()">
+                    <div id="mResult" style="color:#00d4ff; text-align:center; font-weight:bold;">= 0 Tahun</div>
+                </div>
+
+                <div class="glass-panel">
+                    <h3>🔋 SHIP RESOURCES</h3>
+                    <p style="font-size:0.65rem; margin:0;">OXYGEN LEVEL</p>
+                    <div class="status-bar"><div id="oxy-bar" class="fill-bar" style="width: 100%;"></div></div>
+                    <p style="font-size:0.65rem; margin:0;">FUEL RESERVE</p>
+                    <div class="status-bar"><div id="fuel-bar" class="fill-bar" style="width: 100%; background: #ff9d00;"></div></div>
+                    <button onclick="useResource()" style="background:#333; color:white;">CONSUME RESOURCE</button>
+                </div>
+
+                <div class="glass-panel">
+                    <h3>⚡ WARP DRIVE SYSTEM</h3>
+                    <input type="range" min="0.1" max="10" step="0.1" value="0.2" oninput="changeSpeed(this.value)">
+                    <p style="font-size:0.65rem; text-align:center;">Velocity: <span id="vVal">0.2</span> light-years/s</p>
+                </div>
+
+                <div class="glass-panel">
+                    <h3>🧲 GRAVITY SCANNER</h3>
+                    <div style="display:flex; gap:10px;">
+                        <button onclick="scanGravity(0.5)">MILLER</button>
+                        <button onclick="scanGravity(0.1)">EARTH</button>
+                    </div>
+                    <p id="grav-info" style="font-size:0.7rem; margin-top:10px; text-align:center; color:#00ff00;"></p>
+                </div>
+            </div>
+
+            <div id="crew" class="page">
+                <h3>LOG KRU & TESSERACT</h3>
+                <div class="watermark">CREATED BY MEYLIA ALMIRA</div>
+                <div class="glass-panel">
+                    <h3>👨‍🚀 KRU ENDURANCE</h3>
+                    <div style="font-size:0.75rem; line-height:1.4;">
+                        <p><strong>Cooper:</strong> Pilot & Ayah Murph.</p>
+                        <p><strong>Brand:</strong> Ilmuwan Biologi.</p>
+                        <p><strong>TARS:</strong> Robot Militer (Honesty 90%).</p>
+                        <p><strong>Romilly:</strong> Ahli Fisika Kuantum.</p>
+                    </div>
+                </div>
+                <div class="glass-panel">
+                    <h3>🧩 TESSERACT MESSAGE</h3>
+                    <div class="grid-game">
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                        <div class="block" onclick="this.classList.toggle('active')"></div>
+                    </div>
+                    <button onclick="resetBlocks()" style="background:none; color:white; border:1px solid #444; margin-top:15px;">RESET GRID</button>
+                </div>
+            </div>
+
+            <div id="quiz" class="page">
+                <h3>EVALUASI MISI</h3>
+                <div class="watermark">CREATED BY MEYLIA ALMIRA</div>
+                <div class="glass-panel">
+                    <h3>🚀 MISSION QUIZ</h3>
+                    <div style="margin-bottom: 20px;">
+                        <p style="font-size:0.8rem;">1. Siapa Pilot Endurance?</p>
+                        <button onclick="jawab(1,'C')">Cooper</button>
+                        <button onclick="jawab(1,'B')">Brand</button>
+                        <div id="res1" style="font-size:0.75rem; font-weight:bold; margin-top:5px;"></div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <p style="font-size:0.8rem;">2. Berapa kejujuran TARS?</p>
+                        <button onclick="jawab(2,'90')">90%</button>
+                        <button onclick="jawab(2,'100')">100%</button>
+                        <div id="res2" style="font-size:0.75rem; font-weight:bold; margin-top:5px;"></div>
+                    </div>
+                    <div>
+                        <p style="font-size:0.8rem;">3. Mana planet dengan air?</p>
+                        <button onclick="jawab(3,'M')">Miller</button>
+                        <button onclick="jawab(3,'N')">Mann</button>
+                        <div id="res3" style="font-size:0.75rem; font-weight:bold; margin-top:5px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="comms" class="page">
+                <h3>PUSAT SINYAL</h3>
+                <div class="watermark">CREATED BY MEYLIA ALMIRA</div>
+                <div class="glass-panel">
+                    <h3>🛰️ EARTH SIGNAL</h3>
+                    <button onclick="receiveSignal()" style="border:1px solid #00ff00; background:transparent; color:#00ff00;">RECEIVE DATA</button>
+                    <p id="signal-display" style="font-size:0.75rem; text-align:center; margin-top:10px; font-style:italic; color:#00ff00;"></p>
+                </div>
+                <div class="glass-panel" style="border-color:#ff0055;">
+                    <h3>🎹 FREQUENCY</h3>
+                    <div class="visualizer-container">
+                        <div class="v-bar"></div><div class="v-bar"></div><div class="v-bar"></div><div class="v-bar"></div><div class="v-bar"></div>
+                    </div>
+                    <button onclick="toggleVisualizer()" id="v-btn" style="background:#ff0055; color:white;">PLAY AUDIO</button>
+                </div>
+                <button onclick="jumpWormhole()" style="background:#a300ff; color:white; margin-top:10px;">ENTER WORMHOLE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIC LOGIN & REGIS ---
+        function tukarKeReg() {
+            document.getElementById('login-box').style.display = 'none';
+            document.getElementById('reg-box').style.display = 'block';
+        }
+        function tukarKeLogin() {
+            document.getElementById('reg-box').style.display = 'none';
+            document.getElementById('login-box').style.display = 'block';
+        }
+
+        function prosesReg() {
+            const n = document.getElementById('regName').value;
+            const e = document.getElementById('regEmail').value;
+            const p = document.getElementById('regPhone').value;
+
+            if(n && e && p) {
+                alert("Mission Record Submitted! Username 'meylia' & Password 'liamey' activated.");
+                // OTOMATIS ISI FORM LOGIN
+                document.getElementById('userIn').value = "meylia";
+                document.getElementById('passIn').value = "liamey";
+                tukarKeLogin();
+            } else {
+                alert("Please fill all mission data.");
+            }
+        }
+
+        function prosesLogin() {
+            const user = document.getElementById('userIn').value;
+            const pass = document.getElementById('passIn').value;
+
+            // Cek Admin (Kapten) atau Pengunjung yang baru regis
+            if((user === "Meylia" && pass === "liamey") || (user === "meylia" && pass === "liamey")) {
+                document.getElementById('auth-overlay').style.display = 'none';
+                document.getElementById('dashboard-content').style.display = 'block';
+                init(); draw(); // Jalankan background bintang
+            } else {
+                alert("ACCESS DENIED: Invalid Mission Credentials.");
+            }
+        }
+
+        // --- DASHBOARD FUNCTIONS (ORIGINAL) ---
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function toggleInfo(id) {
+            let e = document.getElementById(id); 
+            e.style.display = (e.style.display==='none')?'block':'none';
+        }
+
+        function hitungRelativitas() {
+            let j = document.getElementById('mInput').value;
+            document.getElementById('mResult').innerText = j > 0 ? "= " + (j * 7) + " Tahun" : "= 0 Tahun";
+        }
+
+        function jawab(q, a) {
+            let r = document.getElementById('res'+q);
+            let b = (q==1 && a=='C') || (q==2 && a=='90') || (q==3 && a=='M');
+            r.innerText = b ? "✓ TERVERIFIKASI" : "✗ DATA SALAH";
+            r.style.color = b ? "#00ff00" : "#ff4444";
+        }
+
+        let oxy=100, fuel=100, gSpd=0.2;
+        function useResource() {
+            oxy-=10; fuel-=15; 
+            if(oxy < 0) oxy=0; if(fuel < 0) fuel=0;
+            document.getElementById('oxy-bar').style.width = oxy+"%";
+            document.getElementById('fuel-bar').style.width = fuel+"%";
+        }
+
+        function changeSpeed(v) { gSpd = parseFloat(v); document.getElementById('vVal').innerText = v; }
+
+        function scanGravity(p) {
+            document.getElementById('grav-info').innerText = "SCANNING GRAVITY...";
+            document.getElementById('main-body').style.animation = `shakescreen ${p}s infinite`;
+            setTimeout(()=> { document.getElementById('main-body').style.animation="none"; document.getElementById('grav-info').innerText="SCAN COMPLETE."; }, 2000);
+        }
+
+        function receiveSignal() {
+            document.getElementById('signal-display').innerText = "CONNECTING...";
+            setTimeout(()=> { document.getElementById('signal-display').innerText = "'Stay, Murph!'"; }, 1500);
+        }
+
+        const dFakta = ["Gargantua berputar 99.8% cahaya.", "Waktu adalah dimensi keempat.", "STAY adalah kode morse terakhir."];
+        function faktaRandom() { document.getElementById('txtFakta').innerText = dFakta[Math.floor(Math.random()*dFakta.length)]; }
+
+        function resetBlocks() { document.querySelectorAll('.block').forEach(b => b.classList.remove('active')); }
+
+        function jumpWormhole() {
+            document.getElementById('main-body').style.animation = "wormholeSpin 2s ease-in-out";
+            setTimeout(()=> document.getElementById('main-body').style.animation="none", 2000);
+        }
+
+        let isPlaying = false;
+        function toggleVisualizer() {
+            const b = document.querySelectorAll('.v-bar'); const a = document.getElementById('myAudio');
+            isPlaying = !isPlaying;
+            if(isPlaying) {
+                a.play(); b.forEach(x => x.style.animation = `bounce ${0.3+Math.random()}s infinite`);
+                document.getElementById('v-btn').innerText = "STOP AUDIO";
+            } else {
+                a.pause(); b.forEach(x => { x.style.animation="none"; x.style.height="10%"; });
+                document.getElementById('v-btn').innerText = "PLAY AUDIO";
+            }
+        }
+
+        const canvas = document.getElementById('milkyway'); const ctx = canvas.getContext('2d');
+        let stars = [];
+        function init() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            stars = []; for(let i=0; i<150; i++) stars.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, r:Math.random()*1.5});
+        }
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height); ctx.fillStyle = "white";
+            stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill(); s.y += gSpd; if(s.y > canvas.height) s.y = 0; });
+            requestAnimationFrame(draw);
+        }
+        window.onresize = init;
+    </script>
+</body>
+</html>
